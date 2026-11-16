@@ -22,11 +22,8 @@ There is no Firestore profile document. A user's public name is the Firebase Aut
 
 ## Same email on both methods
 
-Firebase keeps one account per email address. The app does not verify email addresses at signup.
+Firebase keeps one account per email address by default, and the app does not verify email addresses at signup.
 
-If someone who signed up with email and password later uses Google with the same address, Firebase treats Google as the trusted owner of that address:
-- the account keeps its UID, so forums and comments stay theirs;
-- the password stops working;
-- the display name becomes the Google account's name.
-
-This was observed on the Auth emulator and matches Firebase's documented handling of unverified accounts. It also protects against someone registering another person's address before them.
+- **Observed on the Auth emulator only:** an email/password account with an unverified address later signed in with Google using the same address. It kept its UID, its password stopped working, and its display name became the Google name.
+- **Firebase's documented conditions** ("Verified email addresses" in [Manage users](https://firebase.google.com/docs/auth/users)): a provider is trusted only for addresses it issues, such as Google for `@gmail.com`. Email/password without verification is untrusted, and a trusted provider can overwrite an untrusted one. The outcome depends on the domain, on whether the address was verified, and on the project's account-linking setting, so not every same-email sign-in behaves like the emulator run.
+- Verify live behavior only with disposable staging accounts.
