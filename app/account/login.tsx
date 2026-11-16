@@ -4,6 +4,7 @@ import { Footer } from "../components/footer/footer";
 import { firebaseAuth } from "../firebase";
 import { errorCode } from "../firebase/error-code";
 import { finishSignIn } from "./finish-sign-in";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState<string>("");
@@ -62,6 +63,7 @@ export const LoginPage: React.FC = () => {
             hover:bg-[#F47D26] hover:border-transparent hover:-translate-y-2 hover:text-white hover:shadow-[0_0_16px_4px_rgba(244,125,38,0.5)]
             transition-all shadow will-change-transform" type="submit">Log In</button>
             </form>
+            <GoogleSignInButton />
             <div className="mt-4 text-gray-600">
               Don't have an account?{' '}
               <a className="text-blue-600 hover:underline" href="/signup">
