@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
-import { signInWithGoogle } from "../auth/google-sign-in";
+import { GOOGLE_SIGN_IN_INCOMPLETE, signInWithGoogle } from "../auth/google-sign-in";
 import { firebaseAuth } from "../firebase";
+import { errorCode } from "../firebase/error-code";
 import { finishSignIn } from "./finish-sign-in";
 
 /** "Continue with Google" for the login and signup pages. */
@@ -16,17 +17,24 @@ export const GoogleSignInButton: React.FC = () => {
     setBusy(true);
     setError(null);
 
-    const result = await signInWithGoogle(firebaseAuth);
-    if (result.kind === "signed-in") {
-      await finishSignIn(result.user);
-      return;
+    try {
+      const result = await signInWithGoogle(firebaseAuth);
+      if (result.kind === "signed-in") {
+        await finishSignIn(result.user);
+        return; // Navigating away: the button stays disabled
+      }
+      if (result.kind === "failed") {
+        setError(result.message);
+        console.error("[google-sign-in] failed", { code: result.code });
+      }
+    } catch (error) {
+      // signInWithGoogle reports its own failures, so this is the completion step
+      // (e.g. browser storage blocked) or anything unexpected
+      setError(GOOGLE_SIGN_IN_INCOMPLETE);
+      console.error("[google-sign-in] completion failed", { code: errorCode(error) });
     }
     pending.current = false;
     setBusy(false);
-    if (result.kind === "failed") {
-      setError(result.message);
-      console.error("[google-sign-in] failed", { code: result.code });
-    }
   };
 
   return (

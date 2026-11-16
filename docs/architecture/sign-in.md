@@ -18,7 +18,8 @@ There is no Firestore profile document. A user's public name is the Firebase Aut
 - Closing the popup, or a second popup replacing the first, counts as a cancellation: no message is shown and the button works again.
 - Other failures show a fixed message per error code. The browser log gets only the code, never the error text, which can contain an email.
 - The button ignores clicks while a popup is open.
-- This code never writes the profile. A display name the user already has is kept on later Google sign-ins.
+- If Google succeeds but the app's own completion step fails (for example, browser storage is blocked), the button shows a fixed message, logs only a sanitized code and works again.
+- The app never updates the Google user's profile. Firebase itself may change Auth data, such as the display name or linked providers, during a provider sign-in, so the display name is not guaranteed to stay the same.
 
 ## Same email on both methods
 

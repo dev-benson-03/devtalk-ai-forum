@@ -36,7 +36,7 @@ describe('GoogleSignInButton', () => {
     expect(sessionStorage.getItem('role')).toBeNull();
   });
 
-  test('never changes the profile on sign-in, so an existing display name is kept', async () => {
+  test('does not update the user profile itself (Firebase may still change Auth data)', async () => {
     auth().signInWithPopup.mockResolvedValue({ user: { uid: 'google-uid', displayName: 'Chosen Name' } });
     render(<GoogleSignInButton />);
     fireEvent.click(button());
@@ -82,6 +82,30 @@ describe('GoogleSignInButton', () => {
     auth().signInWithPopup.mockRejectedValueOnce(firebaseError('auth/popup-closed-by-user'));
     fireEvent.click(button());
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  test('recovers when Google succeeds but finishing the sign-in throws', async () => {
+    const user = { uid: 'google-uid' };
+    auth().signInWithPopup.mockResolvedValue({ user });
+    // e.g. storage blocked by the browser; the error text must never reach the UI or logs
+    const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+      throw new DOMException('blocked for someone@example.com', 'SecurityError');
+    });
+    render(<GoogleSignInButton />);
+    fireEvent.click(button());
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't be completed/i);
+    expect(button()).toBeEnabled();
+    expect(window.alert).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledWith('[google-sign-in] completion failed', { code: 'unknown' });
+    expect(JSON.stringify((console.error as jest.Mock).mock.calls)).not.toContain('someone@example.com');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('someone@example.com');
+
+    // A second attempt works
+    fireEvent.click(button());
+    await waitFor(() => expect(window.alert).toHaveBeenCalledWith('User logged in!'));
+    expect(auth().signInWithPopup).toHaveBeenCalledTimes(2);
+    expect(setItem).toHaveBeenLastCalledWith('anonymous', 'false');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   test('opens only one popup when clicked twice', async () => {

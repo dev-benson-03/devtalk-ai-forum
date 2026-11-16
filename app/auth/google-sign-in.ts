@@ -4,8 +4,9 @@
  * handler on the app's own domain and modern browsers' storage partitioning
  * breaks it on a separate *.firebaseapp.com handler.
  *
- * Firebase creates the account on first use. Nothing here writes the user's
- * profile, so a display name set earlier is never overwritten by this code.
+ * Firebase creates the account on first use. This code never updates the
+ * user's profile, but Firebase itself may change Auth data (such as the
+ * display name or linked providers) during a provider sign-in.
  */
 import { GoogleAuthProvider, signInWithPopup, type Auth, type User } from "firebase/auth";
 import { errorCode } from "../firebase/error-code";
@@ -30,6 +31,9 @@ const MESSAGES: Record<string, string> = {
 };
 
 export const GOOGLE_SIGN_IN_FALLBACK = "Google sign-in failed. Please try again.";
+
+/** Google accepted the user but DevTalk's own sign-in step failed. */
+export const GOOGLE_SIGN_IN_INCOMPLETE = "Google sign-in couldn't be completed. Please try again.";
 
 /** A fixed message per error code. Never the error's own text, which can include an email. */
 export function googleSignInMessage(code: string): string {
