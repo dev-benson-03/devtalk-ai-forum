@@ -1,9 +1,9 @@
 import { signInWithEmailAndPassword } from "firebase/auth";
 import React, { useState } from 'react';
 import { Footer } from "../components/footer/footer";
-import { clearLegacyRoleFlags, hasAdminClaim } from "../auth/admin-claim";
 import { firebaseAuth } from "../firebase";
 import { errorCode } from "../firebase/error-code";
+import { finishSignIn } from "./finish-sign-in";
 
 export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState<string>("");
@@ -16,15 +16,7 @@ export const LoginPage: React.FC = () => {
   
   try {
     const userCredential = await signInWithEmailAndPassword(firebaseAuth, email, password);
-    const user = userCredential.user;
-
-    // Admin comes only from the verified custom claim (fresh token), never a UID
-    const isAdmin = await hasAdminClaim(user, true);
-    clearLegacyRoleFlags(sessionStorage);
-    sessionStorage.setItem("anonymous", "false");
-    alert(isAdmin ? "Admin logged in!" : "User logged in!");
-
-    window.location.href = '/';
+    await finishSignIn(userCredential.user);
 
   } catch (err: any) {
     setError(err.message);
