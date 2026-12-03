@@ -18,6 +18,12 @@ Object.defineProperty(window, 'sessionStorage', {
 });
 
 describe('SignUpPage', () => {
+  test('offers Google sign-in next to the email form', () => {
+    render(<SignUpPage />);
+    expect(screen.getByRole('button', { name: /continue with google/i })).toHaveAttribute('type', 'button');
+    expect(screen.getByRole('button', { name: /sign up/i })).toHaveAttribute('type', 'submit');
+  });
+
   test('renders signup form', () => {
     render(<SignUpPage />);
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();

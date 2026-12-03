@@ -21,6 +21,12 @@ const signInAs = async (uid: string) => {
 };
 
 describe('LoginPage', () => {
+  test('offers Google sign-in next to the email form', () => {
+    render(<LoginPage />);
+    expect(screen.getByRole('button', { name: /continue with google/i })).toHaveAttribute('type', 'button');
+    expect(screen.getByRole('button', { name: /log in/i })).toHaveAttribute('type', 'submit');
+  });
+
   test('renders login form', () => {
     render(<LoginPage />);
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
