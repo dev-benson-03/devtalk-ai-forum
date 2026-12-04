@@ -11,6 +11,10 @@ export interface MessageAnalysisResponse {
   uniqueAuthors: number;
   summary: string;
   actionRoadmap: string[];
+  /** The analysis predates the current messages; counts are current. */
+  outdated?: boolean;
+  /** Only when outdated: seconds until an updated analysis can be generated. */
+  refreshAvailableInSeconds?: number;
 }
 
 export type AnalysisAuthReason = 'signed_out' | 'token_unavailable' | 'unauthorized';

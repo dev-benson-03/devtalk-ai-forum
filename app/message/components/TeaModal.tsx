@@ -17,6 +17,12 @@ interface TeaModalProps {
 
 const analysisService = new AnalysisService();
 
+/** "about 1 minute" / "about 7 minutes", rounded up; never "0 minutes". */
+export function refreshWaitText(seconds: number | undefined): string {
+  const minutes = Math.max(1, Math.ceil((Number.isFinite(seconds) ? Number(seconds) : 60) / 60));
+  return `about ${minutes} minute${minutes === 1 ? '' : 's'}`;
+}
+
 export default function TeaModal({ onClose, forumId, forumTitle, forumDescription, forumQuestion, category }: TeaModalProps) {
   const [analysis, setAnalysis] = useState<MessageAnalysisResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -86,6 +92,13 @@ export default function TeaModal({ onClose, forumId, forumTitle, forumDescriptio
           ) : analysis ? (
             <div className="space-y-4">
               <p className="text-sm text-gray-500">{analysis.totalMessages} messages • {analysis.uniqueAuthors} authors</p>
+
+              {analysis.outdated && (
+                <div role="status" className="bg-amber-50 border border-amber-200 p-3 rounded-lg text-sm text-amber-900">
+                  New messages were posted after this analysis, so it doesn't include them yet.
+                  An updated analysis will be ready in {refreshWaitText(analysis.refreshAvailableInSeconds)}. Open What's Tea again then.
+                </div>
+              )}
               
               {/* Summary */}
               <div className="bg-blue-50 p-3 rounded-lg">
