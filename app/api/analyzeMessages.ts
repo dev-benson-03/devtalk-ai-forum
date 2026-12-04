@@ -46,6 +46,13 @@ interface MessageAnalysisResponse {
   uniqueAuthors: number;
   summary: string;
   actionRoadmap: string[];
+  /**
+   * True when the analysis was made before the current messages (served
+   * during the forum cooldown). The counts above are always current.
+   */
+  outdated: boolean;
+  /** Only when outdated: seconds until an updated analysis can be generated. */
+  refreshAvailableInSeconds?: number;
 }
 
 // OpenAI client setup
@@ -218,9 +225,12 @@ async function analyze(input: AnalyzeInput): Promise<Response> {
   const context = forumContextOf(forum);
   const cacheKey = analysisCacheKey(forumId, context, comments);
   const keyRef = cacheKey.slice(-12); // digest suffix for correlating logs
-  const respond = (analysis: AnalysisText, source: string) => {
+  const respond = (analysis: AnalysisText, source: string, refreshInMs?: number) => {
     log("info", "analysis_complete", { forumId, status: 200, source, keyRef, ...counts, elapsedMs: elapsedMs() });
-    const response: MessageAnalysisResponse = { ...counts, ...analysis };
+    const response: MessageAnalysisResponse =
+      refreshInMs === undefined
+        ? { ...counts, ...analysis, outdated: false }
+        : { ...counts, ...analysis, outdated: true, refreshAvailableInSeconds: retryAfterSeconds(refreshInMs) };
     return json(response);
   };
 
@@ -256,11 +266,12 @@ async function analyze(input: AnalyzeInput): Promise<Response> {
     return retryLater(429, "Too many requests", gate.scope, gate.retryAfterMs);
   }
   if (gate.kind === "cooldown") {
-    // Content changed during the cooldown: keep showing the latest valid analysis
+    // Content changed during the cooldown: keep showing the latest valid
+    // analysis, marked outdated so the UI doesn't present it as current
     if (!forceRegenerate && gate.previousKey) {
       try {
         const previous = await readCachedAnalysis(db, gate.previousKey, forumId);
-        if (previous.status === "hit") return respond(previous.analysis, "previous");
+        if (previous.status === "hit") return respond(previous.analysis, "previous", gate.retryAfterMs);
       } catch (cacheError) {
         log("warn", "cache_check_failed", { forumId, code: safeErrorCode(cacheError) });
       }

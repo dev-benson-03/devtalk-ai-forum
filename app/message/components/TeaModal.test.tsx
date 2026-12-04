@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
-import TeaModal from './TeaModal';
+import TeaModal, { refreshWaitText } from './TeaModal';
 
 // TeaModal no longer reads Firestore; it only calls AnalysisService with the forum ID
 const mockAnalyze = jest.fn();
@@ -60,6 +60,45 @@ describe('TeaModal', () => {
     expect(screen.getByText('3 messages • 2 authors')).toBeInTheDocument();
     expect(screen.getByText('Test summary')).toBeInTheDocument();
     expect(screen.getByText('Step 3')).toBeInTheDocument();
+  });
+
+  it('does not show the outdated notice for a current analysis', async () => {
+    mockAnalyze.mockResolvedValue({
+      totalMessages: 3,
+      uniqueAuthors: 2,
+      summary: 'Test summary',
+      actionRoadmap: ['Step 1', 'Step 2', 'Step 3'],
+      outdated: false,
+    });
+    await renderModal();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('says when the analysis predates new messages and when to check again', async () => {
+    mockAnalyze.mockResolvedValue({
+      totalMessages: 4,
+      uniqueAuthors: 3,
+      summary: 'Older summary',
+      actionRoadmap: ['Step 1', 'Step 2', 'Step 3'],
+      outdated: true,
+      refreshAvailableInSeconds: 400,
+    });
+    await renderModal();
+    const notice = screen.getByRole('status');
+    expect(notice).toHaveTextContent(/New messages were posted after this analysis/);
+    expect(notice).toHaveTextContent(/about 7 minutes/);
+    expect(screen.getByText('Older summary')).toBeInTheDocument();
+  });
+
+  it.each([
+    [1, 'about 1 minute'],
+    [60, 'about 1 minute'],
+    [61, 'about 2 minutes'],
+    [600, 'about 10 minutes'],
+    [undefined, 'about 1 minute'],
+    [0, 'about 1 minute'],
+  ])('formats a refresh wait of %p seconds as %p', (seconds, text) => {
+    expect(refreshWaitText(seconds)).toBe(text);
   });
 
   it('shows the error state when analysis fails', async () => {

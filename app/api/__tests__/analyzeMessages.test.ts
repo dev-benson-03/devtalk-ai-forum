@@ -219,7 +219,7 @@ describe("analyzeMessages action", () => {
   it("analyzes trusted Firestore comments and returns the existing response shape", async () => {
     const { status, body } = await call(post({ forumId: FORUM_ID }));
     expect(status).toBe(200);
-    expect(body).toEqual({ totalMessages: 3, uniqueAuthors: 2, summary: "Test summary", actionRoadmap: STEPS });
+    expect(body).toEqual({ totalMessages: 3, uniqueAuthors: 2, summary: "Test summary", actionRoadmap: STEPS, outdated: false });
     expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ model: "gpt-4o-mini", temperature: 0.3 }));
     expect(forumData()).toEqual({
       forum: { title: "React Learning Forum", description: "Ask anything", question: "What next?", category: "react" },
@@ -358,6 +358,7 @@ describe("analyzeMessages action", () => {
       uniqueAuthors: 2,
       summary: "Cached summary",
       actionRoadmap: ["Cached one", "Cached two", "Cached three"],
+      outdated: false,
     });
     expect(mockCreate).not.toHaveBeenCalled();
     expect(mockDb.writesTo("forums")).toHaveLength(0);
@@ -384,13 +385,17 @@ describe("analyzeMessages action", () => {
     // Inside the cooldown: the previous valid analysis, with current counts, no OpenAI call
     now = T0 + Q.forumCooldownMs - 1_000;
     const during = await call(post({ forumId: FORUM_ID }));
-    expect(during).toMatchObject({ status: 200, body: { summary: "Test summary", totalMessages: 4, uniqueAuthors: 3 } });
+    expect(during).toMatchObject({
+      status: 200,
+      body: { summary: "Test summary", totalMessages: 4, uniqueAuthors: 3, outdated: true, refreshAvailableInSeconds: 1 },
+    });
     expect(mockCreate).toHaveBeenCalledTimes(1);
 
     // After the cooldown: one refresh for the new content
     now = T0 + Q.forumCooldownMs;
     const after = await call(post({ forumId: FORUM_ID }));
-    expect(after.body.summary).toBe("Fresh summary");
+    expect(after.body).toMatchObject({ summary: "Fresh summary", outdated: false });
+    expect(after.body).not.toHaveProperty("refreshAvailableInSeconds");
     expect(mockCreate).toHaveBeenCalledTimes(2);
     expect(mockDb.read(CACHE_COLLECTION, currentKey())).toMatchObject({ summary: "Fresh summary" });
   });

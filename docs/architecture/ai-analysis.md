@@ -29,7 +29,7 @@ flowchart TD
   E -->|yes, creator or admin| G{generation gate\nanalysisState/forumId}
   G -->|lock held| R409[409 in_progress + Retry-After 3]
   G -->|forum cooldown| H{not forced and previous\nanalysis valid?}
-  H -->|yes| OK2[200 previous analysis]
+  H -->|yes| OK2[200 previous analysis\noutdated: true]
   H -->|no| R429b[429 forum_cooldown]
   G -->|forum or user generation quota| R429c[429 forum_generations / user_generations]
   G -->|storage down| R503
@@ -83,6 +83,13 @@ Rejected requests (401, 400, 403, 404, 409, 422, 429, 503) never call OpenAI.
   limit, no forum is near it today; fixing it needs ordered pagination).
 - **Counts:** `totalMessages` and `uniqueAuthors` are always recomputed from
   the comments loaded for the request, also on a cache hit.
+- **Outdated flag:** every 200 response carries `outdated`. It is `true`
+  only when the forum cooldown serves the previous analysis because the
+  content changed; the response then also carries
+  `refreshAvailableInSeconds` (the cooldown left, rounded up). What's Tea
+  shows a notice that the analysis doesn't include the newest messages and
+  when to open it again. Cache hits and fresh generations are `outdated:
+  false`.
 - **Client manipulation:** Firestore rules are deny-all today. The Phase 3
   rules in the repo keep `analysisCache`, `analysisState` and
   `analysisRateLimits` closed to clients (`allow read, write: if false`);
