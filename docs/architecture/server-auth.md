@@ -1,7 +1,9 @@
 # Server-side Firebase access and authentication (Phase 1)
 
-Status: foundation only. No route uses these modules yet, and production
-behavior is unchanged. Labels: **Verified** (checked in code or by running it),
+Status: in use. `requireUser` protects `POST /api/analyzeMessages`
+(`app/api/analyzeMessages.ts`) and the publish routes `POST /api/forums` and
+`POST /api/comments` (through `app/api/publish-route.server.ts`). The Phase 1
+sections below describe these modules as first built. Labels: **Verified** (checked in code or by running it),
 **Inferred** (reasoned, not run), **Proposed** (not built yet).
 
 ## Modules

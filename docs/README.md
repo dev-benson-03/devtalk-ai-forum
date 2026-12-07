@@ -49,16 +49,14 @@ Unless a page says otherwise, a page describes the `test` branch. What is deploy
 | [architecture/legacy-data.md](architecture/legacy-data.md) | Migrated documents, a read-only audit tool, migration safeguards | None |
 | [architecture/staging.md](architecture/staging.md) | Staging Firebase project for Vercel Previews | None |
 
-## Known drift in older status lines
+## Where the rules are deployed
 
-These pages were written phase by phase. Some opening status lines describe the code as it was then:
+These pages were written phase by phase. Where an older page says the Firestore rules are "deny-all" or "not deployed", that describes **production**:
 
-| Page | Status line | Current state at `test` |
-|---|---|---|
-| [server-auth.md](architecture/server-auth.md) | "No route uses these modules yet" | **Verified outdated.** `app/api/analyzeMessages.ts` and `app/api/publish-route.server.ts` both import `requireUser`. |
-| [firestore-rules.md](architecture/firestore-rules.md) | "They are **not deployed**" | **Unknown.** Which rules are live in each Firebase project can't be confirmed from the repository. |
+- **Staging** (`devtalk-staging`): runs the repository's `firestore.rules`, deployed on 2026-12-02.
+- **Production** (`devtalk-88046`): still has deny-all console rules.
 
-Correcting these lines is a separate small change.
+This comes from the maintainer's record and can't be verified from the repository. See [firestore-rules.md](architecture/firestore-rules.md).
 
 ## Planned (Mission A)
 
