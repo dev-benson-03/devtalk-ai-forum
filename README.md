@@ -88,6 +88,7 @@ Sources: [forum publishing](app/api/publish.server.ts) (`creatorId`), [stored co
 
 ## Documentation
 
+- [Documentation index](docs/README.md): start here. Reading order for developers, security reviewers and hiring managers, plus known gaps in the docs.
 - [Why an inactive forum cannot be analyzed](docs/flows/whats-tea-authorization.md): the two denial paths for What's Tea analysis (browser and direct API), plus the authorized analysis lifecycle.
 - [Architecture notes](docs/architecture/): server authentication, Firestore Rules, AI analysis, publishing, content policy, legacy data and staging.
 
