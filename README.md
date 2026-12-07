@@ -74,6 +74,22 @@ DevTalk is an active project that I continue to improve as I refine the product 
 - Expanding admin edit/delete functionality
 - Improving message feedback and notification flows
 
+## Privacy
+
+### Hiding your display name
+
+Hiding your display name changes the name shown on your forums and comments. DevTalk still stores your Firebase account ID with each post. Signed-in users who have permission to read the post can also read that ID.
+
+On the dashboard this setting is currently labelled **Go Anonymous**. Clearer wording is planned in a separate change.
+
+**Engineering rationale:** The current setting changes the displayed author name while retaining the account link in the stored document. The account ID can connect multiple posts to the same account. Whether it identifies a person depends on what other information a reader has. Comment read permissions follow the parent forum's visibility.
+
+Sources: [forum publishing](app/api/publish.server.ts) (`creatorId`), [stored comment fields](app/api/publish.server.ts) (`userId`), [comment read rules](firestore.rules) (`match /comments/{commentId}`).
+
+## Documentation
+
+- [Why an inactive forum cannot be analyzed](docs/flows/whats-tea-authorization.md): the two denial paths for What's Tea analysis (browser and direct API), plus the authorized analysis lifecycle.
+- [Architecture notes](docs/architecture/): server authentication, Firestore Rules, AI analysis, publishing, content policy, legacy data and staging.
 
 ## Credits
 - Team: Tyran, Nicole, Devyn, Jayden
