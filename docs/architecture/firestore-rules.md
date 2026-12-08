@@ -1,7 +1,13 @@
 # Firestore Security Rules and browser authorization (Phases 3A and 3B)
 
-The rules are in `firestore.rules`. They are **not deployed**: the project's
-console rules are still deny-all. They are tested only against the local
+The rules are in `firestore.rules`. Deployment, as recorded by the
+maintainer (this can't be verified from the repository):
+
+- **Staging** (`devtalk-staging`): these rules were deployed on 2026-12-02.
+- **Production** (`devtalk-88046`): **not deployed**. The console rules are
+  still deny-all.
+
+In this repository they are tested against the local
 emulator (`npm run test:rules`, demo project `demo-devtalk`, no credentials).
 The repository has no `.firebaserc`, so no Firebase CLI command points at a
 real project by default.
@@ -110,10 +116,10 @@ The rules no longer need them because browsers can't create documents.
    working at once. The rules see the claim gone after the next token.
 5. Record each grant and revocation (who, when, why) in the project notes.
 
-## Workflows blocked until these rules are deployed
+## Workflows blocked in production until these rules are deployed
 
-The console rules are deny-all, so in the deployed app today **every
-browser Firestore read is denied**:
+Production's console rules are deny-all, so in a production deployment
+**every browser Firestore read is denied**:
 
 - **Forum pages:** the forum list, forum pages and comment lists don't load.
 - **What's Tea:** the normal UI is blocked too. The button sits on the forum
