@@ -15,12 +15,13 @@ Unless a page says otherwise, a page describes the `test` branch. What is deploy
 
 **New developer (about 30 minutes)**
 
-1. [Why an inactive forum cannot be analyzed](flows/whats-tea-authorization.md). One request, end to end: browser, Firestore Rules, API, and the AI pipeline.
-2. [Server authentication](architecture/server-auth.md). How the API verifies a Firebase ID token and which credentials live only on the server.
-3. [Firestore Rules](architecture/firestore-rules.md). What the browser may read and write, with the access matrix.
-4. [Publishing](architecture/publishing.md). How forums and comments are created by the server after moderation.
-5. [AI analysis](architecture/ai-analysis.md). Cache, quotas, the generation lock and output validation.
-6. [Staging](architecture/staging.md). How Vercel Previews are kept on a separate Firebase project.
+1. [System overview](architecture/system-overview.md). The parts, the trust boundaries and why it is built this way.
+2. [Why an inactive forum cannot be analyzed](flows/whats-tea-authorization.md). One request, end to end: browser, Firestore Rules, API, and the AI pipeline.
+3. [Server authentication](architecture/server-auth.md). How the API verifies a Firebase ID token and which credentials live only on the server.
+4. [Firestore Rules](architecture/firestore-rules.md). What the browser may read and write, with the access matrix.
+5. [Publishing](architecture/publishing.md). How forums and comments are created by the server after moderation.
+6. [AI analysis](architecture/ai-analysis.md). Cache, quotas, the generation lock and output validation.
+7. [Staging](architecture/staging.md). How Vercel Previews are kept on a separate Firebase project.
 
 **Security reviewer**
 
@@ -33,13 +34,15 @@ Unless a page says otherwise, a page describes the `test` branch. What is deploy
 
 **Hiring manager or reviewer (about 5 minutes)**
 
-1. The two diagrams at the top of [Why an inactive forum cannot be analyzed](flows/whats-tea-authorization.md).
-2. The "Remaining risks" sections in [Firestore Rules](architecture/firestore-rules.md) and [AI analysis](architecture/ai-analysis.md). These are known gaps, written down on purpose.
+1. The four-box view and the decisions table in [System overview](architecture/system-overview.md).
+2. The two diagrams at the top of [Why an inactive forum cannot be analyzed](flows/whats-tea-authorization.md).
+3. The "Remaining risks" sections in [Firestore Rules](architecture/firestore-rules.md) and [AI analysis](architecture/ai-analysis.md). These are known gaps, written down on purpose.
 
 ## Document map
 
 | Document | Covers | Diagrams |
 |---|---|---|
+| [architecture/system-overview.md](architecture/system-overview.md) | Four-box and developer views, environments, component inventory, six architecture decisions with trade-offs, known gaps | 3 Mermaid |
 | [flows/whats-tea-authorization.md](flows/whats-tea-authorization.md) | Inactive-forum denial (browser and API) and the authorized analysis lifecycle | 2 Mermaid, plus PNG renders in `flows/images/` |
 | [architecture/server-auth.md](architecture/server-auth.md) | Firebase Admin setup, ID token verification, auth error classification, project isolation | 1 Mermaid |
 | [architecture/firestore-rules.md](architecture/firestore-rules.md) | Browser access matrix, admin claim, rules tests | None |
@@ -60,7 +63,6 @@ This comes from the maintainer's record and can't be verified from the repositor
 
 ## Planned (Mission A)
 
-- **Proposed** `architecture/system-overview.md`: one developer-level diagram and one simple four-box view of the whole system.
 - **Proposed** `flows/access-and-permissions.md`: a permission matrix (who can read, create, change or analyze what) where every row links to the code and the test that prove it.
 
 ## Conventions
