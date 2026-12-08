@@ -1,9 +1,10 @@
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import React, { useState } from 'react';
 import { Footer } from '~/components/footer/footer';
-import { clearLegacyRoleFlags, hasAdminClaim } from "../auth/admin-claim";
 import { firebaseAuth } from "../firebase";
 import { errorCode } from "../firebase/error-code";
+import { finishSignIn } from "./finish-sign-in";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 
 export const SignUpPage: React.FC = () => {
   const [displayName, setDisplayName] = useState<string>('');
@@ -22,15 +23,7 @@ export const SignUpPage: React.FC = () => {
       const user = userCredential.user;
 
       await updateProfile(user, { displayName });
-        
-      // Admin comes only from the verified custom claim (fresh token), never a UID
-      const isAdmin = await hasAdminClaim(user, true);
-      clearLegacyRoleFlags(sessionStorage);
-      sessionStorage.setItem("anonymous", "false");
-      alert(isAdmin ? "Admin logged in!" : "User logged in!");
-
-      window.location.href = '/';
-
+      await finishSignIn(user);
     } catch (err: any) {
       setError(err.message);
       console.error('[signup] failed', { code: errorCode(err) });
@@ -85,6 +78,7 @@ export const SignUpPage: React.FC = () => {
             hover:bg-[#F47D26] hover:border-transparent hover:-translate-y-2 hover:text-white hover:shadow-[0_0_16px_4px_rgba(244,125,38,0.5)]
             transition-all shadow will-change-transform" type="submit">Sign Up</button>
             </form>
+            <GoogleSignInButton />
             <div className="mt-4 text-gray-600">
               Already have an account?{' '}
               <a className="text-blue-600 hover:underline" href="/login">
