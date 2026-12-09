@@ -205,6 +205,7 @@ Every decision below shows what was chosen, what it costs, the strongest argumen
 | **Sacrifices** | An OpenAI outage stops all posting. Each post costs a moderation call and adds latency. |
 | **Counterargument** | For a small community, a short outage that blocks posting may annoy users more than a rare unmoderated post would harm them. |
 | **Revisit when** | Outages are frequent enough to hurt, or a second moderation provider is affordable. |
+| **Owner decision** | Confirmed by the maintainer on 2026-12-09: block posting during an outage, because letting unmoderated posts through would leave the project most exposed. |
 
 ### D3. Firestore holds the limits, lock and cache (no extra infrastructure)
 
