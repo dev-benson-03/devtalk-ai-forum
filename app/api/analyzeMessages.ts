@@ -38,6 +38,7 @@ import {
 import { parseModelAnalysis, type AnalysisText } from "./analysis-output";
 import { buildAnalysisMessages, type ThreadText } from "./analysis-prompt";
 import { readAnalysisRequest } from "./analyze-request";
+import { usageLogFields, type UsageLogFields } from "./analysis-usage";
 
 type Firestore = ReturnType<typeof getAdminDb>;
 
@@ -284,6 +285,7 @@ async function analyze(input: AnalyzeInput): Promise<Response> {
       forceRegenerate,
     });
     let aiResponse = "";
+    let usage: UsageLogFields | undefined;
     try {
       const openai = new OpenAI({ apiKey: OPENAI_API_KEY, timeout: OPENAI_TIMEOUT_MS, maxRetries: OPENAI_MAX_RETRIES });
       const completion = await openai.chat.completions.create({
@@ -293,15 +295,19 @@ async function analyze(input: AnalyzeInput): Promise<Response> {
         temperature: ANALYSIS_TEMPERATURE,
       });
       aiResponse = completion.choices[0]?.message?.content || "";
+      usage = usageLogFields(completion.usage);
     } catch (openaiError) {
       log("error", "openai_failed", { forumId, code: safeErrorCode(openaiError), elapsedMs: elapsedMs() });
       return json({ error: "Analysis unavailable", reason: "upstream_error" }, 502);
     }
 
     const analysis = parseModelAnalysis(aiResponse);
+    // Tokens are billed whether or not the output is valid, so both events carry usage
     log(analysis ? "info" : "warn", analysis ? "openai_parsed" : "openai_invalid_output", {
       forumId,
+      model: ANALYSIS_MODEL,
       responseLength: aiResponse.length,
+      ...(usage ?? { usage: "unavailable" }),
       elapsedMs: elapsedMs(),
     });
     // Invalid output is never cached, saved or replaced with made-up text; the client may retry

@@ -574,6 +574,48 @@ describe("analyzeMessages action", () => {
   });
 
   // ---- Logging -------------------------------------------------------------
+  it("logs token usage and estimated cost for each generation, without content", async () => {
+    mockCreate.mockResolvedValue({
+      choices: [{ message: { content: VALID_REPLY } }],
+      usage: { prompt_tokens: 2_000, completion_tokens: 400, total_tokens: 2_400 },
+    });
+    expect((await call(post({ forumId: FORUM_ID }))).status).toBe(200);
+    const parsed = logs
+      .flatMap((spy) => spy.mock.calls)
+      .map(([, fields]) => fields as Record<string, unknown>)
+      .find((fields) => fields?.event === "openai_parsed");
+    expect(parsed).toMatchObject({
+      forumId: FORUM_ID,
+      model: "gpt-4o-mini",
+      promptTokens: 2_000,
+      cachedPromptTokens: 0,
+      completionTokens: 400,
+      totalTokens: 2_400,
+      estimatedCostUsd: 0.00054,
+    });
+    expect(loggedText()).not.toContain(PRIVATE_TEXT);
+  });
+
+  it("logs usage for invalid output too, since those tokens are billed", async () => {
+    mockCreate.mockResolvedValue({
+      choices: [{ message: { content: `not json ${RAW_MODEL_TEXT}` } }],
+      usage: { prompt_tokens: 100, completion_tokens: 10, total_tokens: 110 },
+    });
+    expect((await call(post({ forumId: FORUM_ID }))).status).toBe(502);
+    const text = loggedText();
+    expect(text).toContain('"event":"openai_invalid_output"');
+    expect(text).toContain('"promptTokens":100');
+    expect(text).not.toContain(RAW_MODEL_TEXT);
+  });
+
+  it("says the cost is unavailable when the response has no usage, instead of logging zero", async () => {
+    modelReplies(VALID_REPLY);
+    await call(post({ forumId: FORUM_ID }));
+    const text = loggedText();
+    expect(text).toContain('"usage":"unavailable"');
+    expect(text).not.toContain("estimatedCostUsd");
+  });
+
   it("logs structured diagnostics without tokens, comment text or model output", async () => {
     modelReplies(JSON.stringify({ summary: `${RAW_MODEL_TEXT} text`, actionRoadmap: STEPS }));
     await call(post({ forumId: FORUM_ID }));

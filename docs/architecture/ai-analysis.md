@@ -11,6 +11,7 @@ authorization are described in [server-auth.md](./server-auth.md).
 | `app/api/analysis-output.ts` | Strict validation of model output and cached entries |
 | `app/api/analysis-cache.server.ts` | Cache key (SHA-256), validated cache reads and writes |
 | `app/api/analysis-limits.server.ts` | Quotas, per-forum generation lock and cooldown (Firestore transactions) |
+| `app/api/analysis-usage.ts` | Token counts and estimated cost of each generation, for logs |
 | `app/message/services/AnalysisService.ts` | Client: waits and retries on 409 `in_progress` |
 
 ## Request flow
@@ -174,7 +175,48 @@ transactions. No transaction is open while OpenAI runs.
 Structured `[analyzeMessages] { event, ... }` with forum ID, status, scope,
 counts, `source` (`cache`, `previous`, `generated`), `keyRef` (last 12 hex
 characters of the key), safe error codes and `elapsedMs`. No UIDs, tokens,
-comment text, forum text or model output.
+comment text, forum text or model output. ("Tokens" here means auth
+tokens; model token *counts* are logged, see below.)
+
+### Cost per analysis
+
+Each completion the OpenAI SDK returns logs its token usage on the
+`openai_parsed` event, or on `openai_invalid_output`, because invalid output is
+billed too:
+
+| Field | Meaning |
+| --- | --- |
+| `model` | `gpt-4o-mini` |
+| `promptTokens`, `cachedPromptTokens` | Input tokens; the cached ones are billed at half price |
+| `completionTokens`, `totalTokens` | Output tokens and the sum |
+| `estimatedCostUsd` | Estimate from list prices in `ANALYSIS_PRICE_USD_PER_1M` |
+
+If a completion has no usage object, the event logs `usage: "unavailable"`
+rather than a zero.
+
+What the metric does not cover:
+
+- **Failed calls.** A call that returns no completion (timeout, network or
+  upstream error) is logged as `openai_failed` with no usage fields.
+- **SDK retries.** The SDK may retry once (`OPENAI_MAX_RETRIES`). Retry
+  attempts are not itemized; only the completion that comes back is logged.
+- **Moderation.** Not counted, because OpenAI's moderation endpoint is free.
+
+A DevTalk cache hit or a `previous` response makes no OpenAI call, so that
+request has no generation charge.
+
+The estimate is not a bill. OpenAI's usage dashboard is the source of truth
+for billing totals, and the prices in `app/api/analysis-usage.ts` must be
+updated by hand when the model or OpenAI's prices change (last checked
+2026-12-10). To see the logged numbers, open the deployment's logs in Vercel
+and search for both `openai_parsed` and `openai_invalid_output`.
+
+**Illustrative cost at the daily quota.** The quotas above cap generation
+*starts*: 10 per user and 24 per forum per day. Assuming 2,000 input and 400
+output tokens per generation, the estimate is $0.00054 per generation and
+$0.0054 for a user's ten. Real token counts, and so real costs, can be higher
+for long forums. This example is **Inferred** from list prices, not measured;
+replace it with logged numbers once staging has real traffic.
 
 ## Remaining risks
 
