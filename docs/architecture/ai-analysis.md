@@ -180,8 +180,9 @@ tokens; model token *counts* are logged, see below.)
 
 ### Cost per analysis
 
-Every OpenAI generation logs its token usage on the `openai_parsed` event (or
-`openai_invalid_output`, because invalid output is billed too):
+Each completion the OpenAI SDK returns logs its token usage on the
+`openai_parsed` event, or on `openai_invalid_output`, because invalid output is
+billed too:
 
 | Field | Meaning |
 | --- | --- |
@@ -190,20 +191,32 @@ Every OpenAI generation logs its token usage on the `openai_parsed` event (or
 | `completionTokens`, `totalTokens` | Output tokens and the sum |
 | `estimatedCostUsd` | Estimate from list prices in `ANALYSIS_PRICE_USD_PER_1M` |
 
-If OpenAI returns no usage object, the event logs `usage: "unavailable"` rather
-than a zero. Cache hits and `previous` responses make no OpenAI call and cost
-nothing. Moderation calls are not counted: OpenAI's moderation endpoint is free.
+If a completion has no usage object, the event logs `usage: "unavailable"`
+rather than a zero.
 
-The estimate is not a bill. OpenAI's usage dashboard is the source of truth,
-and the prices in `app/api/analysis-usage.ts` must be updated by hand when the
-model or OpenAI's prices change (last checked 2026-12-10). To see real
-numbers, open the deployment's logs in Vercel and filter for `openai_parsed`.
+What the metric does not cover:
 
-Worst case today, from the quotas above: 24 generations per forum per day and
-10 per user per day. At about $0.0005 per generation (2,000 input and 400
-output tokens), a user who uses their whole daily quota costs about half a
-cent. This example is **Inferred** from list prices, not measured; replace it
-with logged numbers once staging has real traffic.
+- **Failed calls.** A call that returns no completion (timeout, network or
+  upstream error) is logged as `openai_failed` with no usage fields.
+- **SDK retries.** The SDK may retry once (`OPENAI_MAX_RETRIES`). Retry
+  attempts are not itemized; only the completion that comes back is logged.
+- **Moderation.** Not counted, because OpenAI's moderation endpoint is free.
+
+A DevTalk cache hit or a `previous` response makes no OpenAI call, so that
+request has no generation charge.
+
+The estimate is not a bill. OpenAI's usage dashboard is the source of truth
+for billing totals, and the prices in `app/api/analysis-usage.ts` must be
+updated by hand when the model or OpenAI's prices change (last checked
+2026-12-10). To see the logged numbers, open the deployment's logs in Vercel
+and search for both `openai_parsed` and `openai_invalid_output`.
+
+**Illustrative cost at the daily quota.** The quotas above cap generation
+*starts*: 10 per user and 24 per forum per day. Assuming 2,000 input and 400
+output tokens per generation, the estimate is $0.00054 per generation and
+$0.0054 for a user's ten. Real token counts, and so real costs, can be higher
+for long forums. This example is **Inferred** from list prices, not measured;
+replace it with logged numbers once staging has real traffic.
 
 ## Remaining risks
 
