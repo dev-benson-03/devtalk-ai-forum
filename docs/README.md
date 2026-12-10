@@ -17,32 +17,36 @@ Unless a page says otherwise, a page describes the `test` branch. What is deploy
 
 1. [System overview](architecture/system-overview.md). The parts, the trust boundaries and why it is built this way.
 2. [Why an inactive forum cannot be analyzed](flows/whats-tea-authorization.md). One request, end to end: browser, Firestore Rules, API, and the AI pipeline.
-3. [Server authentication](architecture/server-auth.md). How the API verifies a Firebase ID token and which credentials live only on the server.
-4. [Firestore Rules](architecture/firestore-rules.md). What the browser may read and write, with the access matrix.
-5. [Publishing](architecture/publishing.md). How forums and comments are created by the server after moderation.
-6. [AI analysis](architecture/ai-analysis.md). Cache, quotas, the generation lock and output validation.
-7. [Staging](architecture/staging.md). How Vercel Previews are kept on a separate Firebase project.
+3. [Who can do what](flows/access-and-permissions.md). Every action by role, with the rule and the test behind each row.
+4. [Server authentication](architecture/server-auth.md). How the API verifies a Firebase ID token and which credentials live only on the server.
+5. [Firestore Rules](architecture/firestore-rules.md). What the browser may read and write.
+6. [Publishing](architecture/publishing.md). How forums and comments are created by the server after moderation.
+7. [AI analysis](architecture/ai-analysis.md). Cache, quotas, the generation lock and output validation.
+8. [Staging](architecture/staging.md). How Vercel Previews are kept on a separate Firebase project.
 
 **Security reviewer**
 
-1. [Why an inactive forum cannot be analyzed](flows/whats-tea-authorization.md). Two independent denial paths and what has already happened when access is denied.
-2. [Firestore Rules](architecture/firestore-rules.md). Access matrix, administrator claim, and remaining risks.
-3. [Publishing](architecture/publishing.md), section "How bypass attempts are prevented".
-4. [AI analysis](architecture/ai-analysis.md), sections "Rate limits and concurrency" and "Remaining risks".
-5. [Legacy data](architecture/legacy-data.md). Data migrated from the original app that has not been audited yet.
-6. The README's "Hiding your display name" section. Author account IDs are still stored and readable.
+1. [Who can do what](flows/access-and-permissions.md). The full permission matrix, browser and API, and its known gaps.
+2. [Why an inactive forum cannot be analyzed](flows/whats-tea-authorization.md). Two independent denial paths and what has already happened when access is denied.
+3. [Firestore Rules](architecture/firestore-rules.md). Administrator claim and remaining risks.
+4. [Publishing](architecture/publishing.md), section "How bypass attempts are prevented".
+5. [AI analysis](architecture/ai-analysis.md), sections "Rate limits and concurrency" and "Remaining risks".
+6. [Legacy data](architecture/legacy-data.md). Data migrated from the original app that has not been audited yet.
+7. The README's "Hiding your display name" section. Author account IDs are still stored and readable.
 
 **Hiring manager or reviewer (about 5 minutes)**
 
 1. The four-box view and the decisions table in [System overview](architecture/system-overview.md).
-2. The two diagrams at the top of [Why an inactive forum cannot be analyzed](flows/whats-tea-authorization.md).
-3. The "Remaining risks" sections in [Firestore Rules](architecture/firestore-rules.md) and [AI analysis](architecture/ai-analysis.md). These are known gaps, written down on purpose.
+2. The matrix in [Who can do what](flows/access-and-permissions.md).
+3. The two diagrams at the top of [Why an inactive forum cannot be analyzed](flows/whats-tea-authorization.md).
+4. The "Remaining risks" sections in [Firestore Rules](architecture/firestore-rules.md) and [AI analysis](architecture/ai-analysis.md). These are known gaps, written down on purpose.
 
 ## Document map
 
 | Document | Covers | Diagrams |
 |---|---|---|
 | [architecture/system-overview.md](architecture/system-overview.md) | Four-box and developer views, environments, component inventory, six architecture decisions with trade-offs, known gaps | 3 Mermaid |
+| [flows/access-and-permissions.md](flows/access-and-permissions.md) | Who can read, create, change or analyze what, by role, for the browser and the API, with the enforcing rule and test for every row | 1 Mermaid |
 | [flows/whats-tea-authorization.md](flows/whats-tea-authorization.md) | Inactive-forum denial (browser and API) and the authorized analysis lifecycle | 2 Mermaid, plus PNG renders in `flows/images/` |
 | [architecture/server-auth.md](architecture/server-auth.md) | Firebase Admin setup, ID token verification, auth error classification, project isolation | 1 Mermaid |
 | [architecture/firestore-rules.md](architecture/firestore-rules.md) | Browser access matrix, admin claim, rules tests | None |
@@ -60,10 +64,6 @@ These pages were written phase by phase. Where an older page says the Firestore 
 - **Production** (`devtalk-88046`): still has deny-all console rules.
 
 This comes from the maintainer's record and can't be verified from the repository. See [firestore-rules.md](architecture/firestore-rules.md).
-
-## Planned (Mission A)
-
-- **Proposed** `flows/access-and-permissions.md`: a permission matrix (who can read, create, change or analyze what) where every row links to the code and the test that prove it.
 
 ## Conventions
 
