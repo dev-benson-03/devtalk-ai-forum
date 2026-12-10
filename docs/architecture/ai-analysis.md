@@ -11,6 +11,7 @@ authorization are described in [server-auth.md](./server-auth.md).
 | `app/api/analysis-output.ts` | Strict validation of model output and cached entries |
 | `app/api/analysis-cache.server.ts` | Cache key (SHA-256), validated cache reads and writes |
 | `app/api/analysis-limits.server.ts` | Quotas, per-forum generation lock and cooldown (Firestore transactions) |
+| `app/api/analysis-usage.ts` | Token counts and estimated cost of each generation, for logs |
 | `app/message/services/AnalysisService.ts` | Client: waits and retries on 409 `in_progress` |
 
 ## Request flow
@@ -174,7 +175,35 @@ transactions. No transaction is open while OpenAI runs.
 Structured `[analyzeMessages] { event, ... }` with forum ID, status, scope,
 counts, `source` (`cache`, `previous`, `generated`), `keyRef` (last 12 hex
 characters of the key), safe error codes and `elapsedMs`. No UIDs, tokens,
-comment text, forum text or model output.
+comment text, forum text or model output. ("Tokens" here means auth
+tokens; model token *counts* are logged, see below.)
+
+### Cost per analysis
+
+Every OpenAI generation logs its token usage on the `openai_parsed` event (or
+`openai_invalid_output`, because invalid output is billed too):
+
+| Field | Meaning |
+| --- | --- |
+| `model` | `gpt-4o-mini` |
+| `promptTokens`, `cachedPromptTokens` | Input tokens; the cached ones are billed at half price |
+| `completionTokens`, `totalTokens` | Output tokens and the sum |
+| `estimatedCostUsd` | Estimate from list prices in `ANALYSIS_PRICE_USD_PER_1M` |
+
+If OpenAI returns no usage object, the event logs `usage: "unavailable"` rather
+than a zero. Cache hits and `previous` responses make no OpenAI call and cost
+nothing. Moderation calls are not counted: OpenAI's moderation endpoint is free.
+
+The estimate is not a bill. OpenAI's usage dashboard is the source of truth,
+and the prices in `app/api/analysis-usage.ts` must be updated by hand when the
+model or OpenAI's prices change (last checked 2026-12-10). To see real
+numbers, open the deployment's logs in Vercel and filter for `openai_parsed`.
+
+Worst case today, from the quotas above: 24 generations per forum per day and
+10 per user per day. At about $0.0005 per generation (2,000 input and 400
+output tokens), a user who uses their whole daily quota costs about half a
+cent. This example is **Inferred** from list prices, not measured; replace it
+with logged numbers once staging has real traffic.
 
 ## Remaining risks
 
